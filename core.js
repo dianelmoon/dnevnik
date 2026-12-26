@@ -90,7 +90,7 @@ function ticks(size, share, count = 49) {
   for (let i = 0; i < count; i++) {
     const a = (135 + 270*i/(count-1)) * Math.PI/180, t = i/(count-1), on = share > 0 && t <= share, k = share ? t/share : 0;
     const col = on ? `rgb(${Math.round(201-79*k)},${Math.round(176-20*k)},${Math.round(238-6*k)})` : '#dedee0';
-    h += `<line x1="${(c+r1*Math.cos(a)).toFixed(1)}" y1="${(c+r1*Math.sin(a)).toFixed(1)}" x2="${(c+r2*Math.cos(a)).toFixed(1)}" y2="${(c+r2*Math.sin(a)).toFixed(1)}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+    h += `<line style="--i:${i}" x1="${(c+r1*Math.cos(a)).toFixed(1)}" y1="${(c+r1*Math.sin(a)).toFixed(1)}" x2="${(c+r2*Math.cos(a)).toFixed(1)}" y2="${(c+r2*Math.sin(a)).toFixed(1)}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
   }
   return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${h}</svg>`;
 }

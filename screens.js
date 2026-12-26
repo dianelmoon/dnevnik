@@ -30,7 +30,7 @@ const planKcal = d => { const plan = foodDay(d).plan || {}, known = myMeals(); r
 const S = {
   today() {
     const d = today(), D = foodDay(d), t = sum(d), g = db.goal, left = g.kcal - t.k;
-    const macro = (n, v, goal, col) => `<div class="macro"><b>${n}</b><div style="height:4px;border-radius:2px;background:#ececeb;margin:8px 0 6px"><div style="height:4px;border-radius:2px;background:${col};width:${Math.min(100, goal ? v/goal*100 : 0)}%"></div></div><span>${v > goal ? 'сверх ' + fmt(v-goal) : 'ещё ' + fmt(goal-v)} г</span></div>`;
+    const macro = (n, v, goal, col) => `<div class="macro"><b>${n}</b><div style="height:4px;border-radius:2px;background:#ececeb;margin:8px 0 6px"><div class="fill" style="height:4px;border-radius:2px;background:${col};width:${Math.min(100, goal ? v/goal*100 : 0)}%"></div></div><span>${v > goal ? 'сверх ' + fmt(v-goal) : 'ещё ' + fmt(goal-v)} г</span></div>`;
     return header(`Сегодня, ${dayName(d)}`, calBtn(), rb('go:settings','gear','Настройки')) +
       `<div class="dial">${cutlery(FORK)}<div class="ring">${ticks(240, g.kcal ? Math.min(1, t.k/g.kcal) : 0)}<div class="num"><b>${fmt(Math.abs(left))}</b><span class="small mut">${left < 0 ? 'ккал сверх цели' : 'ккал осталось'}</span><span class="small mut">из ${fmt(g.kcal)}</span></div></div>${cutlery(SPOON, true)}</div>
       <div class="three"><button class="tile" data-act="go:describe">${ic('text',22)}Описать</button><button class="tile" data-act="photo">${ic('cam',22)}Фото</button><button class="tile" data-act="go:meals">${ic('grid',22)}Мои блюда</button></div>

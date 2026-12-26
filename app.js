@@ -1,11 +1,30 @@
 'use strict';
 // ---------- отрисовка и переходы ----------
 const TABBED = ['today','sport','diary','french'];
-let shown = '';
+let shown = '', motion = '';
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+// большие числа «набегают» при открытии экрана
+function countUp(el) {
+  const node = el.firstChild, m = node && node.nodeType === 3 && node.textContent.match(/^\d[\d\s]*/);
+  if (!m || calm.matches) return;
+  const end = +m[0].replace(/\s/g, ''), tail = node.textContent.slice(m[0].trimEnd().length), full = node.textContent;
+  if (end < 2) return;
+  const t0 = performance.now();
+  const step = t => {
+    const k = Math.min(1, (t - t0) / 650);
+    node.textContent = k < 1 ? fmt(end * (1 - Math.pow(1 - k, 3))) + tail : full;
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 function render() {
   const app = $('#app'), old = $('.screen', app), keep = shown === ui.route && old ? old.scrollTop : 0;
-  app.innerHTML = `<main class="screen ${TABBED.includes(ui.route)?'tabbed':''}">${S[ui.route]()}</main>`;
-  shown = ui.route;
+  // анимируем только смену экрана, а не каждую перерисовку
+  const enter = shown !== ui.route, tabSwitch = enter && TABBED.includes(ui.route) && TABBED.includes(shown);
+  app.innerHTML = `<main class="screen ${TABBED.includes(ui.route)?'tabbed':''} ${enter?'enter '+(tabSwitch?'':motion):''}">${S[ui.route]()}</main>`;
+  shown = ui.route; motion = '';
+  if (tabSwitch) $('.nav', app)?.classList.add('moved');
+  if (enter) app.querySelectorAll('.huge, .dial .num b').forEach(countUp);
   $('.screen').scrollTop = keep;
   app.querySelectorAll('img[data-ph]').forEach(async im => { const v = await getPh(im.dataset.ph); if (v) im.src = v; });
   const on = $('.carousel .on'); if (on) on.parentNode.scrollLeft = on.offsetLeft - on.parentNode.offsetLeft - (on.parentNode.clientWidth - on.clientWidth)/2;
@@ -20,11 +39,11 @@ function go(route, data) {
   if (route === 'calendar') { ui.date = today(); ui.month = ui.date.slice(0,7); }
   if (route === 'entries') { ui.entDate = today(); ui.entMonth = ui.entDate.slice(0,7); }
   if (route === 'menu' && ui.route === 'today') ui.date = today();
-  ui.find = false; ui.route = route; render();
+  ui.find = false; ui.route = route; motion = 'forward'; render();
 }
 function back() {
   const p = ui.stack.pop() || {route:'today', draft:null};
-  ui.route = p.route; draft = p.draft; render();
+  ui.route = p.route; draft = p.draft; motion = 'backward'; render();
 }
 
 // ---------- блюда и фото ----------
@@ -275,8 +294,13 @@ const SWIPE = {
 
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
-  const [name, ...args] = el.dataset.act.split(':');
+  const act = el.dataset.act, [name, ...args] = act.split(':'), from = ui.route;
   A[name]?.(...args);
+  // лёгкий «отклик» на выбранном элементе после перерисовки
+  if (ui.route !== from) return;
+  document.querySelector(`[data-act="${CSS.escape(act)}"]`)?.classList.add('pop');
+  if (name === 'entday' || name === 'entmonth') $('.dayentry')?.classList.add('fade');
+  if (name === 'day' || name === 'month') document.querySelectorAll('.cal ~ div').forEach(x => x.classList.add('fade'));
 });
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
@@ -300,7 +324,7 @@ document.addEventListener('pointerdown', e => {
   const s = e.target.closest('[data-swipe]'); if (!s) return;
   const knob = $('i', s);
   drag = {s, knob, x:e.clientX, dx:0, max: s.clientWidth - knob.offsetWidth - 8};
-  s.setPointerCapture(e.pointerId);
+  s.setPointerCapture(e.pointerId); s.classList.add('dragging');
 });
 document.addEventListener('pointermove', e => {
   if (!drag) return;
@@ -309,7 +333,7 @@ document.addEventListener('pointermove', e => {
 });
 async function endSwipe(cancel) {
   if (!drag) return;
-  const {s, knob, dx, max} = drag; drag = null;
+  const {s, knob, dx, max} = drag; drag = null; s.classList.remove('dragging');
   const done = !cancel && dx > max*.7;
   if (done && await SWIPE[s.dataset.swipe]() !== false) return;
   knob.style.transform = '';
@@ -318,5 +342,7 @@ document.addEventListener('pointerup', () => endSwipe(false));
 document.addEventListener('pointercancel', () => endSwipe(true));
 document.addEventListener('keydown', e => { const s = e.target.closest?.('[data-swipe]'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); SWIPE[s.dataset.swipe](); } });
 
+// без этого iPhone не показывает нажатое состояние кнопок
+document.addEventListener('touchstart', () => {}, {passive:true});
 render();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -157,3 +157,35 @@ svg{display:block;flex:none}
 .dayentry b{display:block;font-size:20px;font-weight:600}
 .dayentry .dhead .mut{font-size:15px}
 .dayentry p{margin-top:14px;font-size:17px;line-height:27px;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* микроанимации */
+:root{--ease:cubic-bezier(.2,.8,.2,1);--spring:cubic-bezier(.34,1.45,.64,1)}
+button,a.vid{transition:transform .2s var(--ease),background-color .2s,color .2s,opacity .2s}
+button:active,a.vid:active{transform:scale(.96);transition-duration:.08s}
+.swipe:active{transform:none}
+.enter>*:not(.nav){animation:rise .42s var(--ease) backwards}
+.enter.forward>*:not(.nav){animation-name:from-right}
+.enter.backward>*:not(.nav){animation-name:from-left}
+.enter>:nth-child(2){animation-delay:.04s}.enter>:nth-child(3){animation-delay:.08s}.enter>:nth-child(4){animation-delay:.12s}.enter>:nth-child(5){animation-delay:.16s}.enter>:nth-child(n+6){animation-delay:.2s}
+.enter>.sheet{animation:sheet .45s var(--ease) backwards}
+.enter .ring line{animation:tick .3s ease backwards;animation-delay:calc(var(--i)*12ms + .1s)}
+.enter .bars em i,.enter .fill{animation:grow-y .6s var(--ease) .2s backwards;transform-origin:bottom}
+.enter .fill{animation-name:grow-x;transform-origin:left}
+.nav.moved button.on{animation:pill .38s var(--ease)}
+.pop{animation:pop .32s var(--spring)}
+.check.on svg{animation:pop .32s var(--spring)}
+.fade{animation:rise .3s var(--ease)}
+.toast{animation:toast .3s var(--ease)}
+.swipe i{transition:transform .35s var(--spring)}
+.swipe.dragging i{transition:none}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes from-right{from{opacity:0;transform:translateX(22px)}}
+@keyframes from-left{from{opacity:0;transform:translateX(-22px)}}
+@keyframes sheet{from{transform:translateY(60%);opacity:0}}
+@keyframes tick{from{opacity:0}}
+@keyframes grow-y{from{transform:scaleY(0)}}
+@keyframes grow-x{from{transform:scaleX(0)}}
+@keyframes pill{from{width:64px}}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.04)}}
+@keyframes toast{from{opacity:0;transform:translate(-50%,12px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
