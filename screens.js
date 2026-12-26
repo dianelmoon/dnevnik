@@ -237,7 +237,7 @@ const S = {
 
   goal() {
     const g = db.goal; let w = '';
-    for (let k = 1200; k <= 3500; k += 50) w += `<div data-kcal="${k}" class="${k===g.kcal?'on':''}">${k} ккал</div>`;
+    for (let k = 1000; k <= 3500; k += 50) w += `<div data-kcal="${k}" class="${k===g.kcal?'on':''}">${k} ккал</div>`;
     return `<header class="top">${backBtn()}<span></span><span></span></header>
       <div><h1 style="font-size:34px">Цель на день</h1><p class="k">По ней считается остаток калорий.</p></div>
       <div class="wheel" data-wheel>${w}</div>
