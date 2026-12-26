@@ -86,6 +86,14 @@ async function saveItem() {
 
 // ---------- ИИ ----------
 const PROMPT = 'Ты нутрициолог. Оцени калорийность и БЖУ порции еды по фото и/или описанию. Если на фото несколько блюд — суммируй всё вместе. Ответь ТОЛЬКО JSON без пояснений: {"name":"короткое название блюда по-русски","kcal":число,"protein":число,"fat":число,"carbs":число,"comment":"1 короткая фраза о допущениях"}. Числа — для всей порции целиком, белки/жиры/углеводы в граммах.';
+// понятные объяснения вместо английского текста от сервиса
+function aiError(status, message = '') {
+  if (status === 429) return 'закончился бесплатный лимит, попробуй позже';
+  if (status === 401 || status === 403 || /api key/i.test(message)) return 'ключ не подходит, проверь его в настройках';
+  if (status >= 500) return 'сервис перегружен, попробуй ещё раз через минуту';
+  if (/location is not supported/i.test(message)) return 'сервис недоступен в твоей стране';
+  return message || 'ошибка ' + status;
+}
 async function askAI(item) {
   const {provider, key} = db.ai;
   const img = item.photoData || (item.photo ? await getPh(item.photo) : '');
@@ -95,13 +103,21 @@ async function askAI(item) {
   if (provider === 'claude') {
     const content = []; if (b64) content.push({type:'image', source:{type:'base64', media_type:'image/jpeg', data:b64}}); content.push({type:'text', text});
     const r = await fetch('https://api.anthropic.com/v1/messages', {method:'POST', headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'}, body:JSON.stringify({model:'claude-haiku-5-5', max_tokens:400, messages:[{role:'user', content}]})});
-    const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
+    const j = await r.json(); if (!r.ok) throw new Error(aiError(r.status, j.error?.message));
     out = j.content.map(c => c.text || '').join('');
   } else {
     const parts = [{text}]; if (b64) parts.push({inline_data:{mime_type:'image/jpeg', data:b64}});
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {method:'POST', headers:{'content-type':'application/json','x-goog-api-key':key}, body:JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json'}})});
-    const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || r.status);
-    out = j.candidates[0].content.parts.map(p => p.text || '').join('');
+    const body = JSON.stringify({contents:[{parts}], generationConfig:{responseMimeType:'application/json'}});
+    // Google время от времени отключает старые модели: пробуем по очереди
+    let r, j;
+    for (const model of ['gemini-3.5-flash-lite', 'gemini-flash-latest']) {
+      r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {method:'POST', headers:{'content-type':'application/json','x-goog-api-key':key}, body});
+      j = await r.json();
+      if (r.ok || !(r.status === 404 || /no longer available|not found|not supported/i.test(j.error?.message || ''))) break;
+    }
+    if (!r.ok) throw new Error(aiError(r.status, j.error?.message));
+    out = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
+    if (!out) throw new Error('пустой ответ, попробуй другое фото');
   }
   return JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
 }
@@ -115,7 +131,7 @@ async function runAI() {
     x.name = x.name || o.name || '';
     x.kcal = Math.round(num(o.kcal)); x.p = Math.round(num(o.protein)); x.f = Math.round(num(o.fat)); x.c = Math.round(num(o.carbs));
     x.portion = 1; x.status = (o.comment ? o.comment + ' ' : '') + 'Это оценка, поправь при необходимости.';
-  } catch (e) { x.status = 'ИИ не ответил: ' + e.message; }
+  } catch (e) { x.status = 'ИИ не ответил: ' + (e instanceof TypeError ? 'нет интернета' : e.message); }
   x.busy = false;
   if (draft === x && ui.route === 'check') render();
 }
