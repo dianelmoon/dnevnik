@@ -321,7 +321,7 @@ document.addEventListener('change', e => { if (e.target.matches('[data-url]')) s
 // ---------- свайп ----------
 let drag = null;
 document.addEventListener('pointerdown', e => {
-  const s = e.target.closest('[data-swipe]'); if (!s) return;
+  const s = e.target.closest('[data-swipe]'); if (!s || s.classList.contains('done')) return;
   const knob = $('i', s);
   drag = {s, knob, x:e.clientX, dx:0, max: s.clientWidth - knob.offsetWidth - 8};
   s.setPointerCapture(e.pointerId); s.classList.add('dragging');
@@ -330,13 +330,21 @@ document.addEventListener('pointermove', e => {
   if (!drag) return;
   drag.dx = Math.max(0, Math.min(drag.max, e.clientX - drag.x));
   drag.knob.style.transform = `translateX(${drag.dx}px)`;
+  $('span', drag.s).style.opacity = 1 - drag.dx / drag.max;
 });
 async function endSwipe(cancel) {
   if (!drag) return;
   const {s, knob, dx, max} = drag; drag = null; s.classList.remove('dragging');
   const done = !cancel && dx > max*.7;
-  if (done && await SWIPE[s.dataset.swipe]() !== false) return;
-  knob.style.transform = '';
+  const label = $('span', s), arrow = knob.innerHTML;
+  if (done) {
+    // доводим ползунок до края и показываем галочку, потом выполняем действие
+    s.classList.add('done'); knob.style.transform = `translateX(${max}px)`; knob.innerHTML = ic('check', 22); label.style.opacity = 0;
+    await new Promise(r => setTimeout(r, calm.matches ? 0 : 320));
+    if (await SWIPE[s.dataset.swipe]() !== false) return;
+    s.classList.remove('done'); knob.innerHTML = arrow;
+  }
+  knob.style.transform = ''; label.style.opacity = '';
 }
 document.addEventListener('pointerup', () => endSwipe(false));
 document.addEventListener('pointercancel', () => endSwipe(true));
