@@ -353,4 +353,4 @@ document.addEventListener('keydown', e => { const s = e.target.closest?.('[data-
 // без этого iPhone не показывает нажатое состояние кнопок
 document.addEventListener('touchstart', () => {}, {passive:true});
 render();
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).catch(() => {});
